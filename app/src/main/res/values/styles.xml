@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.KS903JSL" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#245A73</item>
+        <item name="colorPrimaryVariant">#173C4D</item>
+        <item name="colorSecondary">#D18B45</item>
+    </style>
+</resources>
