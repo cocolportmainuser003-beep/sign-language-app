@@ -29,15 +29,8 @@ class HandLandmarkerEngine(
                     .setModelAssetPath("models/hand_landmarker.task")
                     .build()
             )
-            .setRunningMode(RunningMode.LIVE_STREAM)
+            .setRunningMode(RunningMode.VIDEO)
             .setNumHands(2)
-            .setResultListener { result, _ ->
-                val hands = result.landmarks()
-                onHandsDetected(hands.size, hands.sumOf { it.size })
-            }
-            .setErrorListener { error ->
-                onError(error.message ?: "MediaPipe hand landmark error")
-            }
             .build()
         landmarker = HandLandmarker.createFromOptions(context, options)
     }
@@ -54,7 +47,10 @@ class HandLandmarkerEngine(
             }
             rotated = if (input !== bitmap) input else null
             val mpImage = BitmapImageBuilder(input).build()
-            landmarker.detectAsync(mpImage, SystemClock.uptimeMillis())
+            // Synchronous VIDEO mode keeps the bitmap alive until inference finishes.
+            val result = landmarker.detectForVideo(mpImage, SystemClock.uptimeMillis())
+            val hands = result.landmarks()
+            onHandsDetected(hands.size, hands.sumOf { it.size })
         } catch (error: Exception) {
             onError(error.message ?: "フレーム解析に失敗しました")
         } finally {
