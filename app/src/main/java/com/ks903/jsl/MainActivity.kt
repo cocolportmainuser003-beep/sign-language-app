@@ -2,7 +2,9 @@ package com.ks903.jsl
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.CameraSelector
@@ -17,6 +19,7 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var cameraExecutor: ExecutorService
+    private lateinit var jslDictionary: LocalJslDictionary
     private var handEngine: HandLandmarkerEngine? = null
 
     private val cameraPermission = registerForActivityResult(
@@ -31,25 +34,50 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         cameraExecutor = Executors.newSingleThreadExecutor()
+        jslDictionary = LocalJslDictionary(this)
 
         binding.directionGroup.check(R.id.signToTextButton)
         binding.directionGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
             when (checkedId) {
                 R.id.signToTextButton -> {
+                    binding.signVideoView.stopPlayback()
+                    binding.signVideoView.visibility = View.GONE
+                    binding.cameraPreview.visibility = View.VISIBLE
                     binding.resultText.text = "カメラで日本手話の動作特徴を取得します。"
                     binding.japaneseInput.isEnabled = false
                 }
                 R.id.textToSignButton -> {
+                    binding.cameraPreview.visibility = View.GONE
+                    binding.signVideoView.visibility = View.VISIBLE
                     binding.resultText.text = "日本語を入力し、端末内のJSL辞書から表示します。"
                     binding.japaneseInput.isEnabled = true
                 }
             }
         }
         binding.japaneseInput.isEnabled = false
-        binding.playSignButton.isEnabled = false
+        binding.playSignButton.isEnabled = true
         binding.playSignButton.setOnClickListener {
-            binding.resultText.text = "JSL辞書データは次の実装段階で追加します。"
+            val phrase = binding.japaneseInput.text?.toString().orEmpty()
+            val entry = jslDictionary.findExact(phrase)
+            if (entry == null) {
+                binding.resultText.text =
+                    "辞書に登録されていません。利用許諾を確認したJSL動画を追加してください。"
+                return@setOnClickListener
+            }
+            try {
+                assets.open(entry.videoAsset).use { }
+                binding.signVideoView.setVideoURI(
+                    Uri.parse("file:///android_asset/${entry.videoAsset}")
+                )
+                binding.signVideoView.setOnPreparedListener { player ->
+                    player.isLooping = true
+                    binding.signVideoView.start()
+                }
+                binding.resultText.text = entry.gloss.ifBlank { entry.phrase }
+            } catch (error: Exception) {
+                binding.resultText.text = "手話動画を読み込めません：${error.message}"
+            }
         }
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
@@ -65,7 +93,6 @@ class MainActivity : AppCompatActivity() {
                 it.setSurfaceProvider(binding.cameraPreview.surfaceProvider)
             }
             val selector = CameraSelector.DEFAULT_FRONT_CAMERA
-
             val analysis = ImageAnalysis.Builder()
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build()
