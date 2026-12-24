@@ -25,9 +25,9 @@ Do not describe generic hand-gesture recognition as JSL translation. Sign meanin
 ## Build
 Requirements: JDK 17, Android SDK 36, Android Gradle Plugin 8.13.2.
 
-1. Add the licensed MediaPipe model file(s) under `app/src/main/assets/models/`.
+1. Run `tools\\download_hand_model.cmd` on Windows to download the official hand landmark model into `app/src/main/assets/models/hand_landmarker.task` (one-time developer setup). The model is then packaged inside the APK.
 2. Open the project in Android Studio and sync Gradle.
-3. Build: `gradlew.bat :app:assembleDebug`
+3. Build in Android Studio, or generate the Gradle wrapper once with `gradle wrapper --gradle-version 8.13`, then run `gradlew.bat :app:assembleDebug`.
 4. Install: `adb install -r app/build/outputs/apk/debug/app-debug.apk`
 
 Gradle dependencies are fetched during development setup. The installed APK is designed not to require network access at runtime. Validate the Android system speech voice is installed for offline TTS before relying on it.
